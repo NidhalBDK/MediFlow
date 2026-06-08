@@ -1,13 +1,13 @@
 package com.mediflow;
 
-import com.mediflow.client.cli.MediFlowCLI;
+import com.mediflow.client.app.MediFlowApp;
+import javafx.application.Application;
 
-/** Point d'entrée de MediFlow. */
+/** Point d'entree de MediFlow Healthcare Platform. */
 public class Main {
 
-    /** Lance l'application. */
+    /** Lance l'application JavaFX. */
     public static void main(String[] args) {
-        MediFlowCLI cli = new MediFlowCLI();
-        cli.start();
+        Application.launch(MediFlowApp.class, args);
     }
 }
