@@ -10,7 +10,8 @@ Application Java de gestion et d'analyse de données médicales.
 ## Stack technique
 - Java 23
 - Maven 3.9.16
-- JUnit 5 + Mockito
+- JUnit 5 + Mockitogit push origin main --force
+
 - Checkstyle
 
 ## Lancer l'application
