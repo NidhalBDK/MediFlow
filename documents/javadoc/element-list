@@ -1,0 +1,13 @@
+com.mediflow
+com.mediflow.client.app
+com.mediflow.client.controller
+com.mediflow.medical.analysis
+com.mediflow.medical.batch
+com.mediflow.medical.data
+com.mediflow.medical.engine
+com.mediflow.medical.export
+com.mediflow.subscription
+com.mediflow.subscription.model
+com.mediflow.subscription.repository
+com.mediflow.subscription.service
+com.mediflow.subscription.validation
