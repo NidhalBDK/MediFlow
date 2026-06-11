@@ -3,10 +3,16 @@ package com.mediflow.subscription;
 import com.mediflow.subscription.service.SubscriptionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 /** Tests unitaires du service d'abonnement. */
 class SubscriptionServiceTest {
+
+    private static final int USAGE_COUNT = 2;
+    private static final int TENANT_COUNT = 2;
 
     private SubscriptionService service;
 
@@ -40,7 +46,7 @@ class SubscriptionServiceTest {
         var sub = service.createSubscription(SubscriptionLevel.STANDARD, "tenant-4");
         service.recordUsage(sub.getId());
         service.recordUsage(sub.getId());
-        assertEquals(2, sub.getUsageCount());
+        assertEquals(USAGE_COUNT, sub.getUsageCount());
     }
 
     @Test
@@ -52,6 +58,6 @@ class SubscriptionServiceTest {
     void testGetByTenant() {
         service.createSubscription(SubscriptionLevel.STANDARD, "tenant-5");
         service.createSubscription(SubscriptionLevel.PREMIUM, "tenant-5");
-        assertEquals(2, service.getByTenant("tenant-5").size());
+        assertEquals(TENANT_COUNT, service.getByTenant("tenant-5").size());
     }
 }
