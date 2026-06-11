@@ -60,4 +60,14 @@ class SubscriptionServiceTest {
         service.createSubscription(SubscriptionLevel.PREMIUM, "tenant-5");
         assertEquals(TENANT_COUNT, service.getByTenant("tenant-5").size());
     }
+
+    @Test
+    void testFenetreHistoriqueParNiveau() {
+        var trial    = service.createSubscription(SubscriptionLevel.TRIAL,    "tenant-t1");
+        var standard = service.createSubscription(SubscriptionLevel.STANDARD, "tenant-t2");
+        var premium  = service.createSubscription(SubscriptionLevel.PREMIUM,  "tenant-t3");
+        assertEquals(7,   service.getHistoryWindowDays(trial.getId()));
+        assertEquals(365, service.getHistoryWindowDays(standard.getId()));
+        assertEquals(-1,  service.getHistoryWindowDays(premium.getId()));
+    }
 }

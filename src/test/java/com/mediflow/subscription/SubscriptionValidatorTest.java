@@ -6,6 +6,7 @@ import com.mediflow.subscription.model.StandardSubscription;
 import com.mediflow.subscription.validation.SubscriptionValidator;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
@@ -53,5 +54,23 @@ class SubscriptionValidatorTest {
     void testPremiumPeutBatch() {
         var sub = new PremiumSubscription("id-6", "tenant-6");
         assertTrue(validator.canAccess(sub, "BATCH"));
+    }
+
+    @Test
+    void testFenetreHistoriqueTrialSeptJours() {
+        var sub = new TrialSubscription("id-7", "tenant-7");
+        assertEquals(7, sub.getHistoryWindowDays());
+    }
+
+    @Test
+    void testFenetreHistoriqueStandardUnAn() {
+        var sub = new StandardSubscription("id-8", "tenant-8");
+        assertEquals(365, sub.getHistoryWindowDays());
+    }
+
+    @Test
+    void testFenetreHistoriquePremiumIllimitee() {
+        var sub = new PremiumSubscription("id-9", "tenant-9");
+        assertEquals(-1, sub.getHistoryWindowDays());
     }
 }
