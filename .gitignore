@@ -5,3 +5,9 @@ target/
 .idea/
 *.iml
 .DS_Store
+dependency-reduced-pom.xml
+*.db
+*.db-shm
+*.db-wal
+.claude/
+BUILD_INFO.txt
