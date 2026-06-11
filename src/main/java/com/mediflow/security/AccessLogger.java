@@ -43,8 +43,7 @@ public final class AccessLogger {
         if (conn == null) {
             return;
         }
-        // On tronque l'id pour ne jamais avoir de clé complète dans les logs
-        String safeId = subscriptionId != null
+        String safeId = subscriptionId != null && !subscriptionId.isEmpty()
             ? subscriptionId.substring(0, Math.min(8, subscriptionId.length())) + "..."
             : "unknown";
         try (PreparedStatement ps = conn.prepareStatement(
