@@ -134,17 +134,18 @@
 }
 
 .btn-danger {
-    -fx-background-color: linear-gradient(to right, #e74c3c, #c0392b);
+    -fx-background-color: linear-gradient(to right, #ff416c, #ff4b2b);
     -fx-text-fill: white;
     -fx-font-size: 13px;
     -fx-font-weight: bold;
     -fx-background-radius: 10;
     -fx-pref-height: 44px;
     -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(255,65,108,0.4), 8, 0, 0, 3);
 }
 
 .btn-danger:hover {
-    -fx-background-color: linear-gradient(to right, #cb4335, #a93226);
+    -fx-background-color: linear-gradient(to right, #e03560, #e04020);
 }
 
 .btn-disabled {
@@ -158,15 +159,15 @@
 }
 
 .dashboard-container {
-    -fx-background-color: linear-gradient(to bottom right, #e8f4f8, #d6eaf8);
+    -fx-background-color: #f0f5fa;
 }
 
 .sidebar {
-    -fx-background-color: linear-gradient(to bottom, #1a3a5c, #1a5276);
-    -fx-pref-width: 270px;
-    -fx-padding: 28 20 20 20;
+    -fx-background-color: linear-gradient(to bottom, #0d2137, #1a3a5c);
+    -fx-pref-width: 260px;
+    -fx-padding: 24 18 18 18;
     -fx-spacing: 10;
-    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.25), 12, 0, 4, 0);
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.4), 16, 0, 4, 0);
 }
 
 .sidebar-title {
@@ -176,39 +177,42 @@
 }
 
 .sidebar-subtitle {
-    -fx-text-fill: #aed6f1;
+    -fx-text-fill: #7fb3d3;
     -fx-font-size: 12px;
 }
 
 .badge-trial {
-    -fx-background-color: #fef9e7;
-    -fx-text-fill: #9a6200;
-    -fx-background-radius: 12;
+    -fx-background-color: linear-gradient(to right, #f6d365, #fda085);
+    -fx-text-fill: #7d3200;
+    -fx-background-radius: 20;
     -fx-padding: 4 14;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(253,160,133,0.4), 6, 0, 0, 2);
 }
 
 .badge-standard {
-    -fx-background-color: #d6eaf8;
-    -fx-text-fill: #1a5276;
-    -fx-background-radius: 12;
+    -fx-background-color: linear-gradient(to right, #4facfe, #00f2fe);
+    -fx-text-fill: #003d5c;
+    -fx-background-radius: 20;
     -fx-padding: 4 14;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(79,172,254,0.4), 6, 0, 0, 2);
 }
 
 .badge-premium {
-    -fx-background-color: #e8daef;
-    -fx-text-fill: #6c3483;
-    -fx-background-radius: 12;
+    -fx-background-color: linear-gradient(to right, #a18cd1, #fbc2eb);
+    -fx-text-fill: #3d006e;
+    -fx-background-radius: 20;
     -fx-padding: 4 14;
     -fx-font-size: 11px;
     -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(161,140,209,0.5), 6, 0, 0, 2);
 }
 
 .main-content {
-    -fx-background-color: transparent;
+    -fx-background-color: #f0f5fa;
     -fx-padding: 32;
     -fx-spacing: 20;
 }
@@ -237,7 +241,7 @@
 }
 
 .success-label {
-    -fx-text-fill: #1abc9c;
+    -fx-text-fill: #00e5a0;
     -fx-font-size: 12px;
     -fx-font-weight: bold;
 }

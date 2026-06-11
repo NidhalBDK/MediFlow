@@ -156,20 +156,62 @@ public class DashboardView {
         stage.getScene().setRoot(root);
     }
 
-    /** Export vers un fichier. */
+    /** Export vers un fichier avec choix du dossier. */
     private void exportToFile(String format, TextArea output) {
         String result = controller.exportLast(format, subscriptionId);
         if (result.startsWith("ERREUR")) {
             output.appendText(result + "\n");
             return;
         }
-        try {
-            String filename = "export_" + username + "_"
-                    + System.currentTimeMillis() + "." + format.toLowerCase();
-            Files.writeString(Path.of(filename), result);
-            output.appendText("Fichier sauvegarde : " + filename + "\n");
-        } catch (Exception ex) {
-            output.appendText("ERREUR sauvegarde : " + ex.getMessage() + "\n");
+        javafx.stage.FileChooser fileChooser = new javafx.stage.FileChooser();
+        fileChooser.setTitle("Sauvegarder le fichier " + format);
+        fileChooser.setInitialFileName(
+                "export_" + username + "_" + System.currentTimeMillis()
+                        + (format.equals("PDF") ? ".pdf"
+                        : format.equals("CSV") ? ".csv"
+                        : format.equals("HL7") ? ".hl7" : ".json")
+        );
+        if (format.equals("CSV")) {
+            fileChooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("CSV", "*.csv"));
+        } else if (format.equals("PDF")) {
+            fileChooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("PDF", "*.pdf"));
+        } else if (format.equals("HL7")) {
+            fileChooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("HL7", "*.hl7"));
+        } else if (format.equals("FHIR")) {
+            fileChooser.getExtensionFilters().add(
+                    new javafx.stage.FileChooser.ExtensionFilter("FHIR JSON", "*.json"));
+        }
+        java.io.File file = fileChooser.showSaveDialog(
+                javafx.stage.Window.getWindows().get(0));
+        if (file != null) {
+            try {
+                if (format.equals("PDF")) {
+                    // Vrai PDF avec iText
+                    com.itextpdf.text.Document doc =
+                            new com.itextpdf.text.Document();
+                    com.itextpdf.text.pdf.PdfWriter.getInstance(
+                            doc, new java.io.FileOutputStream(file));
+                    doc.open();
+                    doc.add(new com.itextpdf.text.Paragraph(
+                            "MediFlow Healthcare Platform"));
+                    doc.add(new com.itextpdf.text.Paragraph(
+                            "Rapport d'analyse — " + username));
+                    doc.add(new com.itextpdf.text.Paragraph(" "));
+                    for (String line : result.split("\n")) {
+                        doc.add(new com.itextpdf.text.Paragraph(line));
+                    }
+                    doc.close();
+                } else {
+                    java.nio.file.Files.writeString(file.toPath(), result);
+                }
+                output.appendText("Fichier sauvegarde : "
+                        + file.getAbsolutePath() + "\n");
+            } catch (Exception ex) {
+                output.appendText("ERREUR : " + ex.getMessage() + "\n");
+            }
         }
     }
 
@@ -186,7 +228,7 @@ public class DashboardView {
         HBox row = new HBox();
         row.setAlignment(Pos.CENTER_LEFT);
         Label lbl = new Label(label);
-        lbl.getStyleClass().add("sidebar-subtitle");
+        lbl.getStyleClass().add("field-label");
         lbl.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lbl, Priority.ALWAYS);
         Label val = new Label(value);
