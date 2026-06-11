@@ -39,12 +39,4 @@ public class DatasetLoader {
         return records;
     }
 
-    /** Retourne un enregistrement par index. */
-    public PatientRecord getByIndex(int index) {
-        List<PatientRecord> all = load();
-        if (index < 0 || index >= all.size()) {
-            return null;
-        }
-        return all.get(index);
-    }
 }
