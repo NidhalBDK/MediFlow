@@ -2,25 +2,30 @@ package com.mediflow.client.app;
 
 import com.mediflow.client.controller.DashboardController;
 import com.mediflow.client.controller.LoginController;
+import com.mediflow.history.AnalysisHistoryEntry;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
 import javafx.scene.control.TextArea;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import java.nio.file.Files;
-import java.nio.file.Path;
+import java.util.List;
 
-/** Ecran principal apres connexion. */
+/** Ecran principal après connexion — analyses, exports, historique. */
 public class DashboardView {
 
     private final String username;
     private final String subscriptionId;
     private final String level;
     private final DashboardController controller;
+    private final LoginController loginController;
     private final MediFlowApp app;
 
     /** Constructeur. */
@@ -29,176 +34,334 @@ public class DashboardView {
         this.username = username;
         this.subscriptionId = subscriptionId;
         this.level = level;
-        this.controller = new DashboardController(loginController.getSubscriptionService());
+        this.loginController = loginController;
+        this.controller = new DashboardController(
+            loginController.getSubscriptionService(),
+            loginController.getHistoryRepository());
         this.app = app;
     }
 
-    /** Affiche le dashboard. */
+    /** Affiche le dashboard dans la scène existante. */
     public void show(Stage stage) {
         HBox root = new HBox();
         root.getStyleClass().add("dashboard-container");
 
-        VBox sidebar = new VBox(12);
-        sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(260);
+        TextArea output = buildOutputArea();
 
-        javafx.scene.image.Image logoImg = new javafx.scene.image.Image(getClass().getResourceAsStream("/logo.png"));
-        javafx.scene.image.ImageView logo = new javafx.scene.image.ImageView(logoImg);
-        logo.setFitWidth(100);
+        VBox sidebar = buildSidebar(output);
+        VBox content = buildMainContent(output);
+        HBox.setHgrow(content, Priority.ALWAYS);
+
+        root.getChildren().addAll(sidebar, content);
+        stage.getScene().setRoot(root);
+    }
+
+    private VBox buildSidebar(TextArea output) {
+        VBox sidebar = new VBox(14);
+        sidebar.getStyleClass().add("sidebar");
+        sidebar.setPrefWidth(272);
+
+        javafx.scene.image.ImageView logo = new javafx.scene.image.ImageView(
+            new javafx.scene.image.Image(getClass().getResourceAsStream("/logo.png")));
+        logo.setFitWidth(90);
         logo.setPreserveRatio(true);
+        HBox logoBox = new HBox(logo);
+        logoBox.setAlignment(Pos.CENTER);
+        logoBox.setPadding(new Insets(0, 0, 8, 0));
 
         Label appName = new Label("MediFlow");
         appName.getStyleClass().add("sidebar-title");
+        appName.setAlignment(Pos.CENTER);
+        appName.setMaxWidth(Double.MAX_VALUE);
+
         Label appSub = new Label("Healthcare Platform");
         appSub.getStyleClass().add("sidebar-subtitle");
-        Label userLabel = new Label("Connecte : " + username);
-        userLabel.getStyleClass().add("subtitle-label");
+        appSub.setAlignment(Pos.CENTER);
+        appSub.setMaxWidth(Double.MAX_VALUE);
+
+        Label userLabel = new Label("Connecté : " + username);
+        userLabel.getStyleClass().add("sidebar-subtitle");
+
         Label badgeLabel = new Label(level);
         badgeLabel.getStyleClass().add("badge-" + level.toLowerCase());
-        Label subId = new Label("ID: " + subscriptionId.substring(0, 8) + "...");
-        subId.getStyleClass().add("sidebar-subtitle");
 
-        Label rightsTitle = new Label("Vos droits");
+        // Clé masquée
+        String maskedKey = tryGetMaskedKey();
+        if (maskedKey != null && !maskedKey.isEmpty()) {
+            Label keyTitle = new Label("Clé d'accès");
+            keyTitle.getStyleClass().add("field-label");
+            Label keyDisplay = new Label(maskedKey);
+            keyDisplay.getStyleClass().add("key-display");
+            sidebar.getChildren().addAll(logoBox, appName, appSub,
+                new Separator(), userLabel, badgeLabel,
+                new Separator(), keyTitle, keyDisplay);
+        } else {
+            sidebar.getChildren().addAll(logoBox, appName, appSub,
+                new Separator(), userLabel, badgeLabel, new Separator());
+        }
+
+        Label rightsTitle = new Label("VOS DROITS");
         rightsTitle.getStyleClass().add("field-label");
+        VBox rightsList = buildRightsList();
 
-        VBox rightsList = new VBox(6);
-        rightsList.getChildren().addAll(
-                rightItem("Analyse patients",
-                        level.equals("TRIAL") ? "10 max" : "Illimite"),
-                rightItem("Export CSV", "OK"),
-                rightItem("Export PDF",
-                        level.equals("TRIAL") ? "Non" : "OK"),
-                rightItem("Export HL7/FHIR",
-                        level.equals("PREMIUM") ? "OK" : "Non"),
-                rightItem("Traitement batch",
-                        level.equals("PREMIUM") ? "OK" : "Non"),
-                rightItem("Epidemiologie",
-                        level.equals("TRIAL") ? "Non"
-                                : level.equals("STANDARD") ? "Basique" : "Avancee"),
-                rightItem("Historique",
-                        level.equals("TRIAL") ? "7 jours"
-                                : level.equals("STANDARD") ? "1 an" : "Illimite")
-        );
+        Button historyBtn = new Button("Voir l'historique");
+        historyBtn.getStyleClass().add("btn-secondary");
+        historyBtn.setMaxWidth(Double.MAX_VALUE);
+        historyBtn.setOnAction(e -> showHistory());
 
-        Button logoutBtn = new Button("Deconnexion");
+        Button logoutBtn = new Button("Déconnexion");
         logoutBtn.getStyleClass().add("btn-danger");
         logoutBtn.setMaxWidth(Double.MAX_VALUE);
         logoutBtn.setOnAction(e -> app.showLoginScreen());
 
-        VBox.setVgrow(rightsList, Priority.ALWAYS);
-        sidebar.getChildren().addAll(
-                logo, appName, appSub, userLabel, badgeLabel, subId,
-                new Separator(), rightsTitle, rightsList,
-                new Separator(), logoutBtn
-        );
+        Label spacer = new Label();
+        VBox.setVgrow(spacer, Priority.ALWAYS);
 
-        VBox content = new VBox(20);
+        sidebar.getChildren().addAll(
+            new Separator(), rightsTitle, rightsList,
+            spacer, historyBtn, logoutBtn
+        );
+        return sidebar;
+    }
+
+    private VBox buildMainContent(TextArea output) {
+        VBox content = new VBox(24);
         content.getStyleClass().add("main-content");
-        HBox.setHgrow(content, Priority.ALWAYS);
 
         Label dashTitle = new Label("Tableau de bord — " + level);
         dashTitle.getStyleClass().add("section-title");
 
-        VBox actionsBox = new VBox(10);
+        Label analysisTitle = new Label("TYPES D'ANALYSES");
+        analysisTitle.getStyleClass().add("field-label");
+        GridPane cardsGrid = buildAnalysisCards(output);
 
-        Button analyzeBtn = makeBtn("Analyser un patient", "btn-success", true);
-        analyzeBtn.setMaxWidth(Double.MAX_VALUE);
+        Label exportsTitle = new Label("EXPORTS");
+        exportsTitle.getStyleClass().add("field-label");
+        HBox exportsBox = buildExportsBar(output);
 
-        Button batchBtn = makeBtn(
-                level.equals("PREMIUM") ? "Traitement batch" : "Traitement batch (Premium uniquement)",
-                level.equals("PREMIUM") ? "btn-purple" : "btn-disabled",
-                level.equals("PREMIUM"));
-        batchBtn.setMaxWidth(Double.MAX_VALUE);
-
-        Label exportTitle = new Label("Exports disponibles");
-        exportTitle.getStyleClass().add("field-label");
-
-        HBox exportBox = new HBox(10);
-        Button csvBtn = makeBtn("CSV", "btn-success", true);
-        Button pdfBtn = makeBtn("PDF",
-                level.equals("TRIAL") ? "btn-disabled" : "btn-orange",
-                !level.equals("TRIAL"));
-        Button hl7Btn = makeBtn("HL7",
-                level.equals("PREMIUM") ? "btn-orange" : "btn-disabled",
-                level.equals("PREMIUM"));
-        Button fhirBtn = makeBtn("FHIR",
-                level.equals("PREMIUM") ? "btn-orange" : "btn-disabled",
-                level.equals("PREMIUM"));
-        exportBox.getChildren().addAll(csvBtn, pdfBtn, hl7Btn, fhirBtn);
-
-        Label outputTitle = new Label("Resultats");
+        Label outputTitle = new Label("RÉSULTATS");
         outputTitle.getStyleClass().add("field-label");
-
-        TextArea output = new TextArea();
-        output.setEditable(false);
-        output.getStyleClass().add("output-area");
-        output.setPromptText("Les resultats s'affichent ici...");
         VBox.setVgrow(output, Priority.ALWAYS);
 
-        analyzeBtn.setOnAction(e -> {
-            String result = controller.analyzePatient("patient-001", subscriptionId);
-            output.appendText(result + "\n");
-        });
-        batchBtn.setOnAction(e -> {
-            String result = controller.runBatch(subscriptionId);
-            output.appendText(result + "\n");
-        });
+        content.getChildren().addAll(
+            dashTitle,
+            analysisTitle, cardsGrid,
+            exportsTitle, exportsBox,
+            outputTitle, output
+        );
+
+        if (level.equals("PREMIUM")) {
+            Label batchTitle = new Label("TRAITEMENT PAR LOT");
+            batchTitle.getStyleClass().add("field-label");
+            Button batchBtn = new Button("Lancer le traitement batch (3 patients)");
+            batchBtn.getStyleClass().add("btn-purple");
+            batchBtn.setOnAction(e -> output.appendText(controller.runBatch(subscriptionId)));
+            content.getChildren().add(3, batchTitle);
+            content.getChildren().add(4, batchBtn);
+        }
+
+        return content;
+    }
+
+    private GridPane buildAnalysisCards(TextArea output) {
+        GridPane grid = new GridPane();
+        grid.setHgap(16);
+        grid.setVgap(16);
+
+        ColumnConstraints col = new ColumnConstraints();
+        col.setHgrow(Priority.ALWAYS);
+        col.setPercentWidth(50);
+        grid.getColumnConstraints().addAll(col, col);
+
+        boolean isStandardPlus = !level.equals("TRIAL");
+        boolean isPremium = level.equals("PREMIUM");
+
+        grid.add(buildCard(
+            "DIABETES", "Analyse Diabète",
+            "Glucose, IMC, grossesses." + (level.equals("TRIAL") ? " (Max 10 dossiers)" : ""),
+            true, output
+        ), 0, 0);
+
+        grid.add(buildCard(
+            "CARDIO", "Analyse Cardio",
+            isStandardPlus ? "Tension artérielle, âge, IMC." : "Réservé aux niveaux Standard et Premium.",
+            isStandardPlus, output
+        ), 1, 0);
+
+        grid.add(buildCard(
+            "EPIDEMIO_BASIC", "Épidémio Basique",
+            isStandardPlus ? "Prévalence et statistiques de cohorte."
+                : "Réservé aux niveaux Standard et Premium.",
+            isStandardPlus, output
+        ), 0, 1);
+
+        grid.add(buildCard(
+            "EPIDEMIO_ADVANCED", "Épidémio Avancée",
+            isPremium ? "Corrélations de Pearson (glucose, IMC, âge / DT2)."
+                : "Réservé au niveau Premium.",
+            isPremium, output
+        ), 1, 1);
+
+        return grid;
+    }
+
+    private VBox buildCard(String type, String title, String desc,
+                           boolean available, TextArea output) {
+        VBox card = new VBox(14);
+        card.getStyleClass().add(available ? "analysis-card" : "analysis-card-locked");
+        card.setMaxWidth(Double.MAX_VALUE);
+
+        String icon = switch (type) {
+            case "DIABETES" -> "🩸";
+            case "CARDIO" -> "❤️";
+            case "EPIDEMIO_BASIC" -> "📊";
+            case "EPIDEMIO_ADVANCED" -> "🔬";
+            default -> "⚕";
+        };
+
+        HBox header = new HBox(10);
+        header.setAlignment(Pos.CENTER_LEFT);
+        Label iconLabel = new Label(icon);
+        iconLabel.getStyleClass().add("card-icon");
+        Label titleLabel = new Label(title);
+        titleLabel.getStyleClass().add("card-title");
+        header.getChildren().addAll(iconLabel, titleLabel);
+
+        Label descLabel = new Label(desc);
+        descLabel.getStyleClass().add("card-desc");
+        descLabel.setWrapText(true);
+
+        Button actionBtn;
+        if (available) {
+            actionBtn = new Button("Analyser →");
+            actionBtn.getStyleClass().add("btn-primary");
+            actionBtn.setMaxWidth(Double.MAX_VALUE);
+            actionBtn.setOnAction(e -> output.appendText(
+                controller.analyzeType("patient-001", type, subscriptionId) + "\n"));
+        } else {
+            String required = type.equals("EPIDEMIO_ADVANCED") ? "Premium" : "Standard";
+            actionBtn = new Button("🔒 " + required + " requis");
+            actionBtn.getStyleClass().add("btn-disabled");
+            actionBtn.setMaxWidth(Double.MAX_VALUE);
+            actionBtn.setDisable(true);
+        }
+
+        card.getChildren().addAll(header, descLabel, actionBtn);
+        return card;
+    }
+
+    private HBox buildExportsBar(TextArea output) {
+        HBox box = new HBox(12);
+        box.setAlignment(Pos.CENTER_LEFT);
+
+        Button csvBtn = makeExportBtn("CSV", "btn-success", true);
+        Button pdfBtn = makeExportBtn("PDF", level.equals("TRIAL") ? "btn-disabled" : "btn-orange",
+            !level.equals("TRIAL"));
+        Button hl7Btn = makeExportBtn("HL7", level.equals("PREMIUM") ? "btn-orange" : "btn-disabled",
+            level.equals("PREMIUM"));
+        Button fhirBtn = makeExportBtn("FHIR", level.equals("PREMIUM") ? "btn-orange" : "btn-disabled",
+            level.equals("PREMIUM"));
+
         csvBtn.setOnAction(e -> exportToFile("CSV", output));
         pdfBtn.setOnAction(e -> exportToFile("PDF", output));
         hl7Btn.setOnAction(e -> exportToFile("HL7", output));
         fhirBtn.setOnAction(e -> exportToFile("FHIR", output));
 
-        actionsBox.getChildren().addAll(analyzeBtn, batchBtn, exportTitle, exportBox);
-        content.getChildren().addAll(dashTitle, actionsBox, outputTitle, output);
-        root.getChildren().addAll(sidebar, content);
-
-        // On injecte le dashboard dans la scène existante
-        stage.getScene().setRoot(root);
+        box.getChildren().addAll(csvBtn, pdfBtn, hl7Btn, fhirBtn);
+        return box;
     }
 
-    /** Export vers un fichier avec choix du dossier. */
+    private TextArea buildOutputArea() {
+        TextArea output = new TextArea();
+        output.setEditable(false);
+        output.getStyleClass().add("output-area");
+        output.setPromptText("Les résultats s'affichent ici...");
+        output.setPrefHeight(280);
+        return output;
+    }
+
+    private VBox buildRightsList() {
+        String historyWindow = switch (level) {
+            case "TRIAL" -> "7 jours";
+            case "STANDARD" -> "1 an";
+            default -> "Illimité";
+        };
+        VBox list = new VBox(8);
+        list.getChildren().addAll(
+            rightItem("Diabète", "Toujours"),
+            rightItem("Cardio", !level.equals("TRIAL") ? "Oui" : "Non"),
+            rightItem("Épidémio basique", !level.equals("TRIAL") ? "Oui" : "Non"),
+            rightItem("Épidémio avancée", level.equals("PREMIUM") ? "Oui" : "Non"),
+            rightItem("Batch", level.equals("PREMIUM") ? "Oui" : "Non"),
+            rightItem("Export PDF", !level.equals("TRIAL") ? "Oui" : "Non"),
+            rightItem("HL7 / FHIR", level.equals("PREMIUM") ? "Oui" : "Non"),
+            rightItem("Historique", historyWindow)
+        );
+        return list;
+    }
+
+    private void showHistory() {
+        List<AnalysisHistoryEntry> entries = controller.getHistory(subscriptionId, username);
+        String window = switch (level) {
+            case "TRIAL" -> "7 derniers jours";
+            case "STANDARD" -> "12 derniers mois";
+            default -> "Illimité";
+        };
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle("Historique des analyses");
+        alert.setHeaderText("Analyses de " + username + "  —  fenêtre : " + window);
+        if (entries.isEmpty()) {
+            alert.setContentText("Aucune analyse dans la période autorisée.");
+        } else {
+            StringBuilder sb = new StringBuilder();
+            for (AnalysisHistoryEntry e : entries) {
+                sb.append(String.format("[%s] %s | %s | Score: %.1f%n",
+                    e.getPerformedAt().toLocalDate(),
+                    e.getPatientId(), e.getAnalysisType(), e.getRiskScore()));
+            }
+            alert.setContentText(sb.toString());
+        }
+        alert.showAndWait();
+    }
+
     private void exportToFile(String format, TextArea output) {
         String result = controller.exportLast(format, subscriptionId);
         if (result.startsWith("ERREUR")) {
             output.appendText(result + "\n");
             return;
         }
-        javafx.stage.FileChooser fileChooser = new javafx.stage.FileChooser();
-        fileChooser.setTitle("Sauvegarder le fichier " + format);
-        fileChooser.setInitialFileName(
-                "export_" + username + "_" + System.currentTimeMillis()
-                        + (format.equals("PDF") ? ".pdf"
-                        : format.equals("CSV") ? ".csv"
-                        : format.equals("HL7") ? ".hl7" : ".json")
-        );
+        javafx.stage.FileChooser fc = new javafx.stage.FileChooser();
+        fc.setTitle("Sauvegarder " + format);
+        fc.setInitialFileName("export_" + username + "_" + System.currentTimeMillis()
+            + switch (format) {
+                case "PDF" -> ".pdf";
+                case "CSV" -> ".csv";
+                case "HL7" -> ".hl7";
+                default -> ".json";
+            });
         if (format.equals("CSV")) {
-            fileChooser.getExtensionFilters().add(
-                    new javafx.stage.FileChooser.ExtensionFilter("CSV", "*.csv"));
+            fc.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("CSV", "*.csv"));
         } else if (format.equals("PDF")) {
-            fileChooser.getExtensionFilters().add(
-                    new javafx.stage.FileChooser.ExtensionFilter("PDF", "*.pdf"));
+            fc.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("PDF", "*.pdf"));
         } else if (format.equals("HL7")) {
-            fileChooser.getExtensionFilters().add(
-                    new javafx.stage.FileChooser.ExtensionFilter("HL7", "*.hl7"));
-        } else if (format.equals("FHIR")) {
-            fileChooser.getExtensionFilters().add(
-                    new javafx.stage.FileChooser.ExtensionFilter("FHIR JSON", "*.json"));
+            fc.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("HL7", "*.hl7"));
+        } else {
+            fc.getExtensionFilters().add(
+                new javafx.stage.FileChooser.ExtensionFilter("FHIR JSON", "*.json"));
         }
-        java.io.File file = fileChooser.showSaveDialog(
-                javafx.stage.Window.getWindows().get(0));
+        java.io.File file = fc.showSaveDialog(javafx.stage.Window.getWindows().get(0));
         if (file != null) {
             try {
                 if (format.equals("PDF")) {
-                    // Vrai PDF avec iText
-                    com.itextpdf.text.Document doc =
-                            new com.itextpdf.text.Document();
+                    com.itextpdf.text.Document doc = new com.itextpdf.text.Document();
                     com.itextpdf.text.pdf.PdfWriter.getInstance(
-                            doc, new java.io.FileOutputStream(file));
+                        doc, new java.io.FileOutputStream(file));
                     doc.open();
-                    doc.add(new com.itextpdf.text.Paragraph(
-                            "MediFlow Healthcare Platform"));
-                    doc.add(new com.itextpdf.text.Paragraph(
-                            "Rapport d'analyse — " + username));
+                    doc.add(new com.itextpdf.text.Paragraph("MediFlow Healthcare Platform"));
+                    doc.add(new com.itextpdf.text.Paragraph("Rapport — " + username));
                     doc.add(new com.itextpdf.text.Paragraph(" "));
                     for (String line : result.split("\n")) {
                         doc.add(new com.itextpdf.text.Paragraph(line));
@@ -207,35 +370,39 @@ public class DashboardView {
                 } else {
                     java.nio.file.Files.writeString(file.toPath(), result);
                 }
-                output.appendText("Fichier sauvegarde : "
-                        + file.getAbsolutePath() + "\n");
+                output.appendText("Fichier sauvegardé : " + file.getAbsolutePath() + "\n");
             } catch (Exception ex) {
                 output.appendText("ERREUR : " + ex.getMessage() + "\n");
             }
         }
     }
 
-    /** Cree un bouton style. */
-    private Button makeBtn(String text, String style, boolean enabled) {
+    /** Récupère la clé masquée sans faire crasher si la BDD est absente. */
+    private String tryGetMaskedKey() {
+        try {
+            return loginController.getMaskedKey(subscriptionId);
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private Button makeExportBtn(String text, String style, boolean enabled) {
         Button btn = new Button(text);
         btn.getStyleClass().add(style);
         btn.setDisable(!enabled);
         return btn;
     }
 
-    /** Cree une ligne de droits. */
     private HBox rightItem(String label, String value) {
-        HBox row = new HBox();
+        HBox row = new HBox(8);
         row.setAlignment(Pos.CENTER_LEFT);
         Label lbl = new Label(label);
-        lbl.getStyleClass().add("field-label");
+        lbl.getStyleClass().add("sidebar-subtitle");
         lbl.setMaxWidth(Double.MAX_VALUE);
         HBox.setHgrow(lbl, Priority.ALWAYS);
         Label val = new Label(value);
-        val.getStyleClass().add(
-                value.equals("OK") || value.equals("Illimite") || value.equals("Avancee")
-                        ? "success-label" : "sidebar-subtitle"
-        );
+        val.getStyleClass().add(value.equals("Oui") || value.equals("Toujours")
+            ? "success-label" : "muted-label");
         row.getChildren().addAll(lbl, val);
         return row;
     }
