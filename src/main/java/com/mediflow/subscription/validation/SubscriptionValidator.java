@@ -29,27 +29,23 @@ public class SubscriptionValidator {
         return errors;
     }
 
-    /** Vérifie si une fonctionnalité est accessible selon le niveau. */
+    /** Vérifie si une fonctionnalité est accessible selon le niveau et l'état. */
     public boolean canAccess(Subscription subscription, String feature) {
         if (!validate(subscription).isEmpty()) {
             return false;
         }
         return switch (feature) {
-            case "BATCH", "EPIDEMIO_ADVANCED" ->
+            // Fonctionnalités Premium exclusivement
+            case "BATCH", "EXPORT_HL7_FHIR", "ANALYSIS_EPIDEMIO_ADVANCED" ->
                 subscription.getLevel() == SubscriptionLevel.PREMIUM;
-            case "EPIDEMIO_BASIC" ->
+            // Standard et Premium (pas Trial)
+            case "EXPORT_PDF", "ANALYSIS_CARDIO",
+                 "EPIDEMIO_BASIC", "ANALYSIS_EPIDEMIO_BASIC" ->
                 subscription.getLevel() != SubscriptionLevel.TRIAL;
-            case "EXPORT_HL7_FHIR" ->
-                subscription.getLevel() == SubscriptionLevel.PREMIUM;
-            case "EXPORT_PDF" ->
-                subscription.getLevel() != SubscriptionLevel.TRIAL;
-            case "ANALYSIS" -> {
-                if (subscription.getLevel() == SubscriptionLevel.TRIAL) {
-                    yield !(subscription instanceof TrialSubscription trial)
-                        || !trial.isQuotaReached();
-                }
-                yield true;
-            }
+            // Diabète : tous les niveaux, mais Trial limité à 10 analyses
+            case "ANALYSIS", "ANALYSIS_DIABETES" ->
+                subscription.getLevel() != SubscriptionLevel.TRIAL
+                    || subscription.getUsageCount() < TrialSubscription.MAX_USAGE;
             default -> true;
         };
     }

@@ -2,8 +2,10 @@ package com.mediflow.subscription.service;
 
 import com.mediflow.subscription.Subscription;
 import com.mediflow.subscription.SubscriptionLevel;
+import com.mediflow.subscription.SubscriptionStatus;
 import com.mediflow.subscription.repository.SubscriptionRepository;
 import com.mediflow.subscription.validation.SubscriptionValidator;
+import java.sql.Connection;
 import java.util.List;
 import java.util.Optional;
 
@@ -14,9 +16,16 @@ public class SubscriptionService {
     private final SubscriptionFactory factory;
     private final SubscriptionValidator validator;
 
-    /** Initialise le service avec ses dépendances. */
+    /** Mode in-memory — pour les tests. */
     public SubscriptionService() {
         this.repository = new SubscriptionRepository();
+        this.factory = new SubscriptionFactory();
+        this.validator = new SubscriptionValidator();
+    }
+
+    /** Mode SQLite — pour l'application réelle. */
+    public SubscriptionService(Connection dbConn) {
+        this.repository = new SubscriptionRepository(dbConn);
         this.factory = new SubscriptionFactory();
         this.validator = new SubscriptionValidator();
     }
@@ -47,9 +56,55 @@ public class SubscriptionService {
         return repository.findByTenant(tenantId);
     }
 
-    /** Incrémente l'utilisation d'un abonnement. */
+    /** Retourne le premier abonnement actif d'un tenant (pour reconnexion). */
+    public Optional<Subscription> findActiveForTenant(String tenantId) {
+        return repository.findByTenant(tenantId).stream()
+            .filter(Subscription::isActive)
+            .findFirst();
+    }
+
+    /** Retourne tous les abonnements (admin). */
+    public List<Subscription> getAllSubscriptions() {
+        return repository.findAll();
+    }
+
+    /** Incrémente l'utilisation et persiste le changement. */
     public void recordUsage(String subscriptionId) {
-        repository.findById(subscriptionId).ifPresent(Subscription::incrementUsage);
+        Optional<Subscription> sub = repository.findById(subscriptionId);
+        if (sub.isPresent()) {
+            sub.get().incrementUsage();
+            repository.save(sub.get());
+        }
+    }
+
+    /** Révoque un abonnement de façon permanente. */
+    public void revokeSubscription(String subscriptionId) {
+        repository.updateStatus(subscriptionId, SubscriptionStatus.REVOKED);
+    }
+
+    /** Suspend un abonnement (peut être réactivé). */
+    public void suspendSubscription(String subscriptionId) {
+        repository.updateStatus(subscriptionId, SubscriptionStatus.SUSPENDED);
+    }
+
+    /** Réactive un abonnement suspendu. */
+    public void reactivateSubscription(String subscriptionId) {
+        repository.updateStatus(subscriptionId, SubscriptionStatus.ACTIVE);
+    }
+
+    /** Modifie le niveau d'abonnement (admin). */
+    public void upgradeLevel(String subscriptionId, SubscriptionLevel newLevel) {
+        repository.updateLevel(subscriptionId, newLevel);
+    }
+
+    /**
+     * Retourne la fenêtre d'historique autorisée en jours pour un abonnement.
+     * -1 = illimité (Premium). Par défaut 7 jours si l'abonnement est introuvable.
+     */
+    public int getHistoryWindowDays(String subscriptionId) {
+        return repository.findById(subscriptionId)
+            .map(Subscription::getHistoryWindowDays)
+            .orElse(7);
     }
 
     /** Valide un abonnement et retourne les erreurs. */

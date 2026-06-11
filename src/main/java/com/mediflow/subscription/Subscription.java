@@ -17,12 +17,22 @@ public interface Subscription {
     /** Retourne l'identifiant du tenant (organisation). */
     String getTenantId();
 
-    /** Retourne si l'abonnement est actif. */
+    /** Retourne si l'abonnement est actif et non expiré. */
     boolean isActive();
 
-    /** Retourne le nombre d'analyses utilisÃ©es. */
+    /** Retourne le statut courant. */
+    SubscriptionStatus getStatus();
+
+    /** Retourne le nombre d'analyses utilisées. */
     int getUsageCount();
 
-    /** IncrÃ©mente le compteur d'utilisation. */
+    /** Incrémente le compteur d'utilisation. */
     void incrementUsage();
+
+    /**
+     * Retourne la fenêtre d'accès à l'historique en jours.
+     * -1 signifie accès illimité (Premium).
+     * Trial = 7, Standard = 365, Premium = -1.
+     */
+    int getHistoryWindowDays();
 }
