@@ -88,8 +88,8 @@ elle délègue tout au contrôleur.
 
 ## 7. Répartition des tâches
 
-| Membre | Tâches réalisées                                                                                                               |
-|---|--------------------------------------------------------------------------------------------------------------------------------|
-| BOUDOKHANE Nidhal | Architecture générale,diagramme UML, Module Client JavaFX, pipeline CI/CD, tests unitaires, configuration Maven                             |
-| BARCHAH Mohamed Amine | Setup GitLab, gestion des branches, document de conception, diagramme UML, issues GitLab  Module Subscription, Module Medical,tests unitaires |
+| Membre | Tâches réalisées                                                                                                                               |
+|---|------------------------------------------------------------------------------------------------------------------------------------------------|
+| BOUDOKHANE Nidhal | Architecture générale,diagramme UML, Module Subscription, pipeline CI/CD, tests unitaires, configuration Maven                                |
+| BARCHAH Mohamed Amine | Setup GitLab, gestion des branches, document de conception, diagramme UML, issues GitLab  ,Module Client JavaFX, Module Medical,tests unitaires |
 
