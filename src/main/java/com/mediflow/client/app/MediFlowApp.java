@@ -2,7 +2,6 @@ package com.mediflow.client.app;
 
 import com.mediflow.client.controller.LoginController;
 import javafx.application.Application;
-import javafx.application.Platform;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
@@ -32,7 +31,14 @@ public class MediFlowApp extends Application {
         users.put("user", new String[]{"user123", "STANDARD"});
         users.put("trial", new String[]{"trial123", "TRIAL"});
         stage.setTitle("MediFlow Healthcare Platform");
+
+        // On maximise la fenêtre une seule fois au démarrage
+        stage.setMaximized(true);
+
         showLoginScreen();
+
+        // On s'assure que la fenêtre s'affiche après l'initialisation
+        stage.show();
     }
 
     /** Affiche l'ecran de connexion. */
@@ -116,15 +122,16 @@ public class MediFlowApp extends Application {
 
         root.getChildren().add(card);
 
-        Scene scene = new Scene(root, 1280, 800);
-        scene.getStylesheets().add(
-                getClass().getResource("/css/style.css").toExternalForm()
-        );
-        primaryStage.setScene(scene);
-        if (!primaryStage.isShowing()) {
-            primaryStage.show();
+        // Logique de Scene unique
+        if (primaryStage.getScene() == null) {
+            // Création de la scène au tout premier lancement
+            Scene scene = new Scene(root, 1280, 800);
+            scene.getStylesheets().add(getClass().getResource("/css/style.css").toExternalForm());
+            primaryStage.setScene(scene);
+        } else {
+            // Remplacement fluide du contenu si la scène existe déjà
+            primaryStage.getScene().setRoot(root);
         }
-        Platform.runLater(() -> primaryStage.setMaximized(true));
     }
 
     /** Affiche l'ecran de creation de compte. */
@@ -216,12 +223,8 @@ public class MediFlowApp extends Application {
 
         root.getChildren().add(card);
 
-        Scene scene = new Scene(root, 1280, 800);
-        scene.getStylesheets().add(
-                getClass().getResource("/css/style.css").toExternalForm()
-        );
-        primaryStage.setScene(scene);
-        Platform.runLater(() -> primaryStage.setMaximized(true));
+        // On injecte simplement la nouvelle vue (root) dans la scène existante
+        primaryStage.getScene().setRoot(root);
     }
 
     /** Affiche le dashboard. */

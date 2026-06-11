@@ -2,9 +2,7 @@ package com.mediflow.client.app;
 
 import com.mediflow.client.controller.DashboardController;
 import com.mediflow.client.controller.LoginController;
-import javafx.application.Platform;
 import javafx.geometry.Pos;
-import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.Separator;
@@ -44,8 +42,7 @@ public class DashboardView {
         sidebar.getStyleClass().add("sidebar");
         sidebar.setPrefWidth(260);
 
-        javafx.scene.image.Image logoImg = new javafx.scene.image.Image(
-                getClass().getResourceAsStream("/logo.png"));
+        javafx.scene.image.Image logoImg = new javafx.scene.image.Image(getClass().getResourceAsStream("/logo.png"));
         javafx.scene.image.ImageView logo = new javafx.scene.image.ImageView(logoImg);
         logo.setFitWidth(100);
         logo.setPreserveRatio(true);
@@ -155,12 +152,8 @@ public class DashboardView {
         content.getChildren().addAll(dashTitle, actionsBox, outputTitle, output);
         root.getChildren().addAll(sidebar, content);
 
-        Scene scene = new Scene(root, 1280, 800);
-        scene.getStylesheets().add(
-                getClass().getResource("/css/style.css").toExternalForm()
-        );
-        stage.setScene(scene);
-        Platform.runLater(() -> stage.setMaximized(true));
+        // On injecte le dashboard dans la scène existante
+        stage.getScene().setRoot(root);
     }
 
     /** Export vers un fichier. */
