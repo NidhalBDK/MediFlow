@@ -63,9 +63,19 @@ deploy:
   stage: deploy
   script:
     - mvn $MAVEN_CLI_OPTS package -DskipTests
+    # Le shade plugin produit un fat JAR (SQLite embarqué) — on le renomme pour le livrable
     - cp target/mediflow-1.0-SNAPSHOT.jar mediflow-platform.jar
+    - echo "Build version $(mvn help:evaluate -Dexpression=project.version -q -DforceStdout)" > BUILD_INFO.txt
+    - echo "Commit $(git rev-parse --short HEAD) — $(date -u)" >> BUILD_INFO.txt
+    - echo "Branch $CI_COMMIT_REF_NAME" >> BUILD_INFO.txt
   artifacts:
-    paths: [mediflow-platform.jar]
+    name: "mediflow-$CI_COMMIT_REF_NAME-$CI_COMMIT_SHORT_SHA"
+    paths:
+      - mediflow-platform.jar
+      - BUILD_INFO.txt
     expire_in: 4 weeks
+  environment:
+    name: production
+    url: https://gitlab.esiea.fr/$CI_PROJECT_PATH/-/releases
   only: [main, develop]
   needs: [test]
