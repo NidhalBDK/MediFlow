@@ -1,0 +1,222 @@
+@startuml MediFlow Architecture
+
+skinparam packageStyle rectangle
+skinparam classBackgroundColor #f5f5f5
+skinparam classBorderColor #333333
+skinparam ArrowColor #333333
+
+' ===== MODULE SUBSCRIPTION =====
+package "subscription" #E3F2FD {
+
+    enum SubscriptionLevel {
+        TRIAL
+        STANDARD
+        PREMIUM
+    }
+
+    interface Subscription {
+        +getId() : String
+        +getLevel() : SubscriptionLevel
+        +getExpirationDate() : LocalDate
+        +getTenantId() : String
+        +isActive() : boolean
+        +getUsageCount() : int
+        +incrementUsage() : void
+    }
+
+    abstract class AbstractSubscription {
+        -id : String
+        -tenantId : String
+        -level : SubscriptionLevel
+        -expirationDate : LocalDate
+        -active : boolean
+        -usageCount : int
+        +deactivate() : void
+    }
+
+    class TrialSubscription {
+        -MAX_USAGE : int = 10
+        +isQuotaReached() : boolean
+    }
+
+    class StandardSubscription {
+    }
+
+    class PremiumSubscription {
+    }
+
+    class SubscriptionFactory {
+        +create(level, tenantId) : Subscription
+    }
+
+    interface ValidationRule {
+        +validate(subscription) : boolean
+        +getErrorMessage() : String
+    }
+
+    class ExpirationRule {
+        +validate(subscription) : boolean
+        +getErrorMessage() : String
+    }
+
+    class ActiveStatusRule {
+        +validate(subscription) : boolean
+        +getErrorMessage() : String
+    }
+
+    class SubscriptionValidator {
+        -rules : List<ValidationRule>
+        +validate(subscription) : List<String>
+        +canAccess(subscription, feature) : boolean
+    }
+
+    class SubscriptionRepository {
+        -store : Map<String, Subscription>
+        +save(subscription) : void
+        +findById(id) : Optional<Subscription>
+        +findByTenant(tenantId) : List<Subscription>
+        +delete(id) : void
+    }
+
+    class SubscriptionService {
+        -repository : SubscriptionRepository
+        -factory : SubscriptionFactory
+        -validator : SubscriptionValidator
+        +createSubscription(level, tenantId) : Subscription
+        +canAccess(subscriptionId, feature) : boolean
+        +getSubscription(id) : Optional<Subscription>
+        +getByTenant(tenantId) : List<Subscription>
+        +recordUsage(subscriptionId) : void
+        +validate(subscriptionId) : List<String>
+    }
+
+    Subscription <|.. AbstractSubscription
+    AbstractSubscription <|-- TrialSubscription
+    AbstractSubscription <|-- StandardSubscription
+    AbstractSubscription <|-- PremiumSubscription
+    AbstractSubscription --> SubscriptionLevel
+    SubscriptionFactory --> TrialSubscription
+    SubscriptionFactory --> StandardSubscription
+    SubscriptionFactory --> PremiumSubscription
+    ValidationRule <|.. ExpirationRule
+    ValidationRule <|.. ActiveStatusRule
+    SubscriptionValidator --> ValidationRule
+    SubscriptionService --> SubscriptionRepository
+    SubscriptionService --> SubscriptionFactory
+    SubscriptionService --> SubscriptionValidator
+}
+
+' ===== MODULE MEDICAL =====
+package "medical" #E8F5E9 {
+
+    interface MedicalProcessor {
+        +analyze(patientId, subscriptionId) : AnalysisResult
+        +analyzeBatch(patientIds, subscriptionId) : List<AnalysisResult>
+        +export(result, format, subscriptionId) : String
+    }
+
+    class MedicalProcessorImpl {
+        -analysisEngine : AnalysisEngine
+        -subscriptionService : SubscriptionService
+        -exportStrategies : Map<String, ExportStrategy>
+    }
+
+    class AnalysisEngine {
+        +analyze(patientId, analysisType) : AnalysisResult
+    }
+
+    class AnalysisResult {
+        -patientId : String
+        -analysisType : String
+        -summary : String
+        -riskScore : double
+        -date : LocalDateTime
+    }
+
+    interface ExportStrategy {
+        +export(result) : String
+        +getFormat() : String
+    }
+
+    class CsvExportStrategy {
+        +export(result) : String
+        +getFormat() : String
+    }
+
+    class PdfExportStrategy {
+        +export(result) : String
+        +getFormat() : String
+    }
+
+    class Hl7ExportStrategy {
+        +export(result) : String
+        +getFormat() : String
+    }
+
+    class FhirExportStrategy {
+        +export(result) : String
+        +getFormat() : String
+    }
+
+    class BatchProcessor {
+        -processor : MedicalProcessor
+        +process(patientIds, subscriptionId) : List<AnalysisResult>
+    }
+
+    MedicalProcessor <|.. MedicalProcessorImpl
+    MedicalProcessorImpl --> AnalysisEngine
+    MedicalProcessorImpl --> ExportStrategy
+    ExportStrategy <|.. CsvExportStrategy
+    ExportStrategy <|.. PdfExportStrategy
+    ExportStrategy <|.. Hl7ExportStrategy
+    ExportStrategy <|.. FhirExportStrategy
+    AnalysisEngine --> AnalysisResult
+    BatchProcessor --> MedicalProcessor
+}
+
+' ===== MODULE CLIENT =====
+package "client" #FFF3E0 {
+
+    class Main {
+        +main(args) : void
+    }
+
+    class MediFlowApp {
+        -loginController : LoginController
+        +start(stage) : void
+        +showAlert(title, message) : void
+    }
+
+    class DashboardView {
+        -subscriptionId : String
+        -level : String
+        -controller : DashboardController
+        +show(stage) : void
+    }
+
+    class LoginController {
+        -subscriptionService : SubscriptionService
+        +login(userId, level) : String
+        +getSubscriptionService() : SubscriptionService
+    }
+
+    class DashboardController {
+        -processor : MedicalProcessor
+        -lastResult : AnalysisResult
+        +analyzePatient(patientId, subscriptionId) : String
+        +runBatch(subscriptionId) : String
+        +exportLast(format, subscriptionId) : String
+    }
+
+    Main --> MediFlowApp
+    MediFlowApp --> LoginController
+    MediFlowApp --> DashboardView
+    DashboardView --> DashboardController
+    DashboardController --> MedicalProcessor
+    LoginController --> SubscriptionService
+}
+
+' ===== DEPENDANCES INTER-MODULES =====
+MedicalProcessorImpl --> SubscriptionService : vérifie abonnement
+
+@enduml
