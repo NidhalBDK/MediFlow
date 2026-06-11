@@ -48,4 +48,18 @@ class DashboardControllerTest {
         String result = controller.runBatch(sub.getId());
         assertFalse(result.startsWith("ERREUR"));
     }
+
+    @Test
+    void testAnalyseCardioRefuseTrial() {
+        var sub = subscriptionService.createSubscription(SubscriptionLevel.TRIAL, "tenant-5");
+        String result = controller.analyzeType("patient-001", "CARDIO", sub.getId());
+        assertTrue(result.startsWith("ERREUR"));
+    }
+
+    @Test
+    void testAnalyseEpidemioBasisRefuseTrial() {
+        var sub = subscriptionService.createSubscription(SubscriptionLevel.TRIAL, "tenant-6");
+        String result = controller.analyzeType("patient-001", "EPIDEMIO_BASIC", sub.getId());
+        assertTrue(result.startsWith("ERREUR"));
+    }
 }
