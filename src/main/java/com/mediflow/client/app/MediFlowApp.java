@@ -1,6 +1,7 @@
 package com.mediflow.client.app;
 
 import com.mediflow.client.controller.LoginController;
+import com.mediflow.subscription.service.SubscriptionService;
 import javafx.application.Application;
 import javafx.geometry.Pos;
 import javafx.scene.Scene;
@@ -20,7 +21,12 @@ import java.util.Map;
 /** Application JavaFX principale. */
 public class MediFlowApp extends Application {
 
-    private final LoginController loginController = new LoginController();
+    // 1. Instanciation du service principal
+    private final SubscriptionService subscriptionService = new SubscriptionService();
+
+    // 2. Injection du service dans le contrôleur (résolution de l'erreur ligne 23)
+    private final LoginController loginController = new LoginController(subscriptionService);
+
     private final Map<String, String[]> users = new HashMap<>();
     private Stage primaryStage;
 
@@ -41,7 +47,7 @@ public class MediFlowApp extends Application {
         stage.show();
     }
 
-    /** Affiche l'ecran de connexion. */
+    /** Affiche l'écran de connexion. */
     public void showLoginScreen() {
         VBox root = new VBox();
         root.setAlignment(Pos.CENTER);
@@ -134,7 +140,7 @@ public class MediFlowApp extends Application {
         }
     }
 
-    /** Affiche l'ecran de creation de compte. */
+    /** Affiche l'écran de création de compte. */
     private void showCreateAccount() {
         VBox root = new VBox();
         root.setAlignment(Pos.CENTER);
@@ -229,7 +235,8 @@ public class MediFlowApp extends Application {
 
     /** Affiche le dashboard. */
     private void showDashboard(String username, String subscriptionId, String level) {
-        new DashboardView(username, subscriptionId, level, loginController, this)
+        // 3. On injecte le subscriptionService dans la vue au lieu du loginController
+        new DashboardView(username, subscriptionId, level, subscriptionService, this)
                 .show(primaryStage);
     }
 }
